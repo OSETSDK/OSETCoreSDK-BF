@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name         = "OSETCoreSDK-BF"
-  s.version      = "7.0.3.3"
+  s.version      = "7.0.3.5"
   s.summary      = "奇点广告对接"
   s.description  = <<-DESC
                       OSETCodeSDK-BF 是一个专业的广告SDK，提供高效的广告展示和收益优化功能。
@@ -29,9 +29,9 @@ Pod::Spec.new do |s|
   # Swift版本设置
   s.swift_version = '5.0'
   
-  s.dependency 'OSETCoreAd'
+  s.dependency 'OSETCoreAd','>= 7.0.3.5'
   s.dependency 'Ads-CN/BUAdSDK'
   s.dependency 'Ads-CN/CSJMediation'
-  s.dependency 'AdSetQDBAdapter'
-  s.dependency 'AdSetQDFAdapter'
+  s.dependency 'AdSetQDBAdapter','>= 2.0.1.0'
+  s.dependency 'AdSetQDFAdapter','>= 2.0.1.0'
 end
