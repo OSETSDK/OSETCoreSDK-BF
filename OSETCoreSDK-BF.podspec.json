@@ -1,9 +1,9 @@
 {
   "name": "OSETCoreSDK-BF",
-  "version": "7.0.4.2",
-  "summary": "奇点广告对接",
-  "description": "OSETCodeSDK-BF 是一个专业的广告SDK，提供高效的广告展示和收益优化功能。",
-  "homepage": "https://github.com/OSETSDK/OSETCoreSDK",
+  "version": "7.0.4.9",
+  "summary": "OSET iOS 广告 SDK",
+  "description": "支持开屏、信息流、插屏和激励视频广告，提供加载、展示及交互回调。",
+  "homepage": "https://github.com/OSETSDK/OSETCoreSDK-BF",
   "license": {
     "type": "MIT",
     "file": "LICENSE"
@@ -12,14 +12,15 @@
     "shenshi": "yaohaofei@shenshiads.com"
   },
   "platforms": {
-    "ios": "12.0"
+    "ios": "13.0"
   },
   "static_framework": true,
   "source": {
     "git": "https://github.com/OSETSDK/OSETCoreSDK-BF.git",
-    "tag": "7.0.4.2"
+    "tag": "7.0.4.9"
   },
   "source_files": "OSETCoreToGMAdapter-BF/**/*.{h,m}",
+  "private_header_files": "OSETCoreToGMAdapter-BF/OSETGmAdapterSupport.h",
   "frameworks": [
     "Foundation",
     "UIKit",
@@ -31,15 +32,15 @@
   "swift_versions": "5.0",
   "dependencies": {
     "OSETCoreAd": [
-      ">= 7.0.4.2"
+      ">= 7.0.4.9"
     ],
     "Ads-CN/BUAdSDK": [],
     "Ads-CN/CSJMediation": [],
     "AdSetQDBAdapter": [
-      ">= 2.0.1.0"
+      ">= 2.0.2.2"
     ],
     "AdSetQDFAdapter": [
-      ">= 2.0.1.0"
+      ">= 2.0.1.8"
     ]
   },
   "swift_version": "5.0"

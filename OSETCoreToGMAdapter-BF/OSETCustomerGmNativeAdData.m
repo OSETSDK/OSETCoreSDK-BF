@@ -1,130 +1,90 @@
-//
-//  OSETCustomerGmNativeAdData.m
-//  OSETCoreToGMAdapter
-//
-
 #import "OSETCustomerGmNativeAdData.h"
+#import <math.h>
+#import <float.h>
+
+static NSString *OSETGmNativeString(id value) {
+    return [value isKindOfClass:NSString.class] && [value length] > 0 ? value : nil;
+}
+
+static CGFloat OSETGmNativeDimension(id value) {
+    if (![value isKindOfClass:NSNumber.class] && ![value isKindOfClass:NSString.class]) { return 0; }
+    double number = [value doubleValue];
+    return isfinite(number) && number > 0 && number <= FLT_MAX ? number : 0;
+}
+
+static BUMImage *OSETGmNativeImage(id value, id width, id height) {
+    NSString *string = OSETGmNativeString(value);
+    NSURL *url = string ? [NSURL URLWithString:string] : nil;
+    NSString *scheme = url.scheme.lowercaseString;
+    if (!url.host.length || (![@"https" isEqual:scheme] && ![@"http" isEqual:scheme])) { return nil; }
+    BUMImage *image = [BUMImage new];
+    image.imageURL = url;
+    image.width = OSETGmNativeDimension(width);
+    image.height = OSETGmNativeDimension(height);
+    image.scale = 1;
+    return image;
+}
 
 @interface OSETCustomerGmNativeAdData ()
-
 @property (nonatomic, strong) OSETNativeDataAdObject *dataObject;
-
 @end
 
 @implementation OSETCustomerGmNativeAdData
 
 - (instancetype)initWithDataObject:(OSETNativeDataAdObject *)dataObject {
-    if (self = [super init]) {
-        _dataObject = dataObject;
-    }
+    if ((self = [super init])) { _dataObject = dataObject; }
     return self;
-}
-
-#pragma mark - BUMMediatedNativeAdData
-
-- (BUMMediatedNativeAdCallToType)callToType {
-    return BUMMediatedNativeAdCallToTypeOthers;
 }
 
 - (NSArray<BUMImage *> *)imageList {
     NSMutableArray *images = [NSMutableArray array];
-    for (id item in self.dataObject.imageList) {
-        if (![item isKindOfClass:[NSDictionary class]]) continue;
-        NSDictionary *dict = (NSDictionary *)item;
-        NSString *url = dict[@"url"];
-        if (url.length == 0) continue;
-        BUMImage *img = [[BUMImage alloc] init];
-        img.imageURL = [NSURL URLWithString:url];
-        img.width  = [dict[@"width"] floatValue];
-        img.height = [dict[@"height"] floatValue];
-        img.scale  = 1;
-        [images addObject:img];
+    id values = self.dataObject.imageList;
+    if ([values isKindOfClass:NSArray.class]) {
+        for (id value in values) {
+            if (![value isKindOfClass:NSDictionary.class]) { continue; }
+            BUMImage *image = OSETGmNativeImage(value[@"url"], value[@"width"], value[@"height"]);
+            if (image) { [images addObject:image]; }
+        }
     }
-    return images;
+    if (!images.count && self.dataObject.isVideoAd) {
+        BUMImage *cover = OSETGmNativeImage(self.dataObject.coverUrl, self.dataObject.coverWidth, self.dataObject.coverHeight);
+        if (cover) { [images addObject:cover]; }
+    }
+    return images.copy;
 }
 
-- (BUMImage *)icon {
-    NSString *url = self.dataObject.appIconUrl;
-    if (url.length == 0) return nil;
-    BUMImage *icon = [[BUMImage alloc] init];
-    icon.imageURL = [NSURL URLWithString:url];
-    return icon;
-}
-
-- (BUMImage *)adLogo {
-    NSString *url = self.dataObject.adIconUrl;
-    if (url.length == 0) return nil;
-    BUMImage *logo = [[BUMImage alloc] init];
-    logo.imageURL = [NSURL URLWithString:url];
-    return logo;
-}
-
-- (NSString *)adTitle {
-    return self.dataObject.title ?: self.dataObject.appName;
-}
-
-- (NSString *)adDescription {
-    return self.dataObject.desc;
-}
-
-- (NSString *)source {
-    return nil;
-}
-
-- (NSString *)buttonText {
-    return self.dataObject.buttonText;
-}
-
-- (NSString *)appPrice {
-    return nil;
-}
-
-- (NSString *)videoUrl {
-    // 自渲染视频由 OSETNativeAdRenderer.mediaView 承载播放，不对外暴露 url
-    return nil;
-}
-
+/// 保留原有素材类型和展示字段。
+- (BUMMediatedNativeAdCallToType)callToType { return BUMMediatedNativeAdCallToTypeOthers; }
+- (BUMImage *)icon { return OSETGmNativeImage(self.dataObject.appIconUrl, nil, nil); }
+- (BUMImage *)adLogo { return OSETGmNativeImage(self.dataObject.adIconUrl, nil, nil); }
+- (BUMImage *)adTextLogo { return nil; }
+- (NSString *)adTitle { return OSETGmNativeString(self.dataObject.title) ?: OSETGmNativeString(self.dataObject.appName); }
+- (NSString *)adDescription { return OSETGmNativeString(self.dataObject.desc); }
+- (NSString *)buttonText { return OSETGmNativeString(self.dataObject.buttonText); }
 - (BUFeedADMode)imageMode {
-    if (self.dataObject.isVideoAd) {
-        return BUFeedVideoAdModeImage;
-    }
-    if (self.dataObject.imageList.count > 1) {
-        return BUFeedADModeGroupImage;
-    }
-    return BUFeedADModeLargeImage;
+    if (self.dataObject.isVideoAd) { return BUFeedVideoAdModeImage; }
+    if (self.imageList.count > 1) { return BUFeedADModeGroupImage; }
+    return self.imageList.count ? BUFeedADModeLargeImage : BUFeedADModeMediationUnknown;
 }
-
-- (NSInteger)score {
-    return -1;
-}
-
-- (NSInteger)commentNum {
-    return -1;
-}
-
-- (NSInteger)appSize {
-    return -1;
-}
-
-- (NSInteger)videoDuration {
-    return 0;
-}
-
+- (NSString *)source { return nil; }
+- (NSInteger)score { return -1; }
+- (NSInteger)commentNum { return -1; }
+- (NSInteger)appSize { return -1; }
+- (NSInteger)videoDuration { return 0; }
+/// 用有效的封面宽高估算视频占位比例。
 - (CGFloat)videoAspectRatio {
-    CGFloat w = [self.dataObject.coverWidth floatValue];
-    CGFloat h = [self.dataObject.coverHeight floatValue];
-    if (w > 0 && h > 0) {
-        return w / h;
-    }
-    return 0;
+    CGFloat width = OSETGmNativeDimension(self.dataObject.coverWidth);
+    CGFloat height = OSETGmNativeDimension(self.dataObject.coverHeight);
+    return height > 0 && isfinite(width / height) ? width / height : 0;
 }
-
-- (NSDictionary *)mediaExt {
-    return nil;
-}
-
-- (NSString *)brandName {
-    return self.dataObject.appName ?: self.dataObject.title;
-}
+- (NSDictionary *)mediaExt { return nil; }
+- (NSString *)appPrice { return nil; }
+- (NSString *)advertiser { return nil; }
+- (NSString *)brandName { return OSETGmNativeString(self.dataObject.appName) ?: OSETGmNativeString(self.dataObject.title); }
+- (NSArray<BUMDislikeReason *> *)dislikeReasons { return nil; }
+- (NSString *)videoUrl { return nil; }
+- (BOOL)allowCustomVideoPlayer { return NO; }
+- (NSInteger)videoResolutionWidth { return 0; }
+- (NSInteger)videoResolutionHeight { return 0; }
 
 @end
